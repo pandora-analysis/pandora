@@ -93,7 +93,7 @@ roles:
     can_download_images: false
     can_download_pdf: false
     can_download_text: false
-    can_see_text_preview: true
+    can_see_text_preview: false
     can_download_zip: false
     can_download_misp: false
     can_refresh_analysis: false
