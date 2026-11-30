@@ -421,6 +421,8 @@ def api_task_download(task_id: str, source: str, seed: str | None=None, idx: int
     if not task:
         raise PandoraException('analysis not found')
     update_user_role(pandora, task, seed)
+    if not flask_login.current_user.role.can(Action.read_analysis):
+        raise Forbidden('Not allowed to read the report')
 
     if source == 'img' and flask_login.current_user.role.can(Action.download_images):
         if not task.file.previews:
@@ -633,6 +635,8 @@ def html_observables(task_id: str, seed: str | None=None) -> str:
     if not task:
         raise PandoraException('analysis not found')
     update_user_role(pandora, task, seed)
+    if not flask_login.current_user.role.can(Action.list_observables):
+        raise Forbidden('Not allowed to list observables')
     return render_template('observables_list.html',
                            lookyloo_url=get_config('generic', 'lookyloo_url'),
                            task=task, seed=seed)
@@ -646,7 +650,8 @@ def html_extracted(task_id: str, seed: str | None=None) -> str:
     if not task:
         raise PandoraException('analysis not found')
     update_user_role(pandora, task, seed)
-    # report = pandora.get_report(task_id, 'extractor')
+    if not flask_login.current_user.role.can(Action.read_analysis):
+        raise Forbidden('Not allowed to read the report')
     extracted_to_show = []
     for extracted_task in task.extracted:
         to_show: dict[str, Any] = {}
