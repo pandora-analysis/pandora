@@ -1,0 +1,9 @@
+meta:
+  name: MaldocTrace
+  description: Emulates VBA and Excel 4.0 (XLM) macros of Office documents to recover the commands, payloads and indicators, without running the sample
+  replicas: 3
+
+settings:
+  timeout: 2m
+  # Opt-in module: set to false to enable it.
+  disabled: true
