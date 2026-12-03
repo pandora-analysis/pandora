@@ -47,7 +47,7 @@ roles:
     can_list_all_tasks: false
     can_search_file_name: false
     can_search_file_hash: true
-    can_list_observables: false
+    can_list_observables: true
     can_update_observable: false
     can_insert_observable: false
     can_list_users: false
@@ -76,7 +76,7 @@ roles:
     can_list_all_tasks: false
     can_search_file_name: false
     can_search_file_hash: true
-    can_list_observables: false
+    can_list_observables: true
     can_update_observable: false
     can_insert_observable: false
     can_list_users: false
