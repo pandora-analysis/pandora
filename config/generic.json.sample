@@ -15,6 +15,11 @@
     "show_project_page": true,
     "lookyloo_url": "",
     "users": {},
+    "login_rate_limit": {
+        "enabled": true,
+        "max_failed_attempts": 5,
+        "window": 300
+    },
     "enable_imap_fetcher": false,
     "channels": {
         "enabled": false,
@@ -64,6 +69,7 @@
         "show_project_page": "If true, display a ribbon with a link to the githug projects page at the top right side of the screen",
         "lookyloo_url": "The URL of the lookyloo instance you want to connect to. Use the *public* URL, not localhost (the browser blocks that).",
         "users": "Admin account(s). Format: {username: password}",
+        "login_rate_limit": "Limit the failed login attempts (admin login form and /api/get_token) per client IP: after max_failed_attempts failures, the IP has to wait until window seconds have passed since its last failed attempt before it can try again.",
         "enable_imap_fetcher": "If true, the imap fetcher is enabled.",
         "channels": "If enabled, the submissions are published on the redis pubsub channels",
         "misp": "The MISP configuration",
