@@ -32,7 +32,8 @@ from pandora.file import File
 from pandora.helpers import roles_from_config, Status, Seed, email_blocklist
 
 from .helpers import (admin_required, update_user_role, build_users_table,
-                      load_user_from_request, sizeof_fmt, src_request_ip)
+                      load_user_from_request, sizeof_fmt, src_request_ip,
+                      LoginRateLimiter)
 
 logging.config.dictConfig(get_config('logging'))
 
@@ -41,6 +42,7 @@ API_VERBOSE_JSON = get_config('generic', 'debug_web')
 pandora: Pandora = Pandora()
 api = Namespace('PandoraAPI', description='Pandora API', path='/')
 seed_manager = Seed()
+login_rate_limiter = LoginRateLimiter(pandora.redis)
 
 
 def api_auth_check(method):  # type: ignore[no-untyped-def]
@@ -83,11 +85,15 @@ class AuthToken(Resource):  # type: ignore[misc]
 
     @api.param('username', 'Your username')  # type: ignore[untyped-decorator]
     @api.param('password', 'Your password')  # type: ignore[untyped-decorator]
-    def get(self) -> dict[str, str] | tuple[dict[str, str], int]:
+    def get(self) -> dict[str, str] | tuple[dict[str, str], int] | tuple[dict[str, str], int, dict[str, str]]:
+        if retry_after := login_rate_limiter.blocked_for(request):
+            return {'error': 'Too many failed login attempts, try again later.'}, 429, {'Retry-After': str(retry_after)}
         username: str = request.args['username'] if request.args.get('username') else ''
         password: str = request.args['password'] if request.args.get('password') else ''
         if username and username in self.users_table and check_password_hash(self.users_table[username]['password'], password):
+            login_rate_limiter.succeeded(request)
             return {'authkey': self.users_table[username]['authkey']}
+        login_rate_limiter.failed(request)
         return {'error': 'User/Password invalid.'}, 401
 
 

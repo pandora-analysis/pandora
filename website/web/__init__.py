@@ -48,13 +48,14 @@ from pandora.user import User
 from .generic_api import api as generic_api
 from .helpers import (get_secret_key, update_user_role, admin_required,
                       src_request_ip, load_user_from_request, build_users_table,
-                      sri_load, sizeof_fmt)
+                      sri_load, sizeof_fmt, LoginRateLimiter)
 from .proxied import ReverseProxied
 from .redisserverssession import Session
 
 logging.config.dictConfig(get_config('logging'))
 pandora: Pandora = Pandora()
 indexing: Indexing = Indexing()
+login_rate_limiter = LoginRateLimiter(pandora.redis)
 
 app: Flask = Flask(__name__)
 app.wsgi_app = ReverseProxied(app.wsgi_app)  # type: ignore
@@ -467,7 +468,8 @@ def api_task_download(task_id: str, source: str, seed: str | None=None, idx: int
 @app.route('/admin', methods=['GET'], strict_slashes=False)
 @html_answer
 def api_admin_page(error: int | None=None) -> str:
-    error_messages: dict[int, str] = {1: 'Invalid Credentials', 2: 'Unable to initialize credentials, see logs.'}
+    error_messages: dict[int, str] = {1: 'Invalid Credentials', 2: 'Unable to initialize credentials, see logs.',
+                                      3: 'Too many failed login attempts, try again later.'}
     if error is not None:
         msg = error_messages.get(error, 'Unknown error')
     else:
@@ -483,6 +485,9 @@ def api_admin_submit() -> WerkzeugResponse:
     if flask_login.current_user.is_admin:
         return redirect(url_for('api_admin_page'))
 
+    if login_rate_limiter.blocked_for(request):
+        return redirect(url_for('api_admin_page', error=3), 302)
+
     try:
         if 'username' not in request.form:
             raise Unsupported("missing mandatory key 'username'")
@@ -495,11 +500,13 @@ def api_admin_submit() -> WerkzeugResponse:
             return redirect(url_for('api_admin_page', error=2), 302)
         username = request.form['username']
         if username in users_table and check_password_hash(users_table[username]['password'], request.form['password']):
+            login_rate_limiter.succeeded(request)
             flask_login.current_user.name = username
             flask_login.current_user.role = pandora.get_role('admin')
             flask_login.current_user.store()
             flask_login.login_user(flask_login.current_user)
             return redirect(url_for('api_admin_page'))
+        login_rate_limiter.failed(request)
         return redirect(url_for('api_admin_page', error=1), 302)
 
     except PandoraException:
