@@ -68,7 +68,7 @@ imapclient = "^4.3.0"
 pyzipper = "^0.4.0"
 pymisp = {version = "^3.0.0", extras = ["fileobjects"]}
 python-dateutil = "^4.0.0"
-pycdlib = "^1.22.0"
+pycdlib = "^1.23.0"
 werkzeug = "^3.1.9"
 pyhashlookup = "^1.2.8"
 pylookyloo = "^1.43.2"
@@ -83,10 +83,10 @@ pyfaup-rs = "^0.4.33"
 # The libyall libs
 dfvfs = "^20260924"
 pycabfile = "^1.0.0"
-msoffcrypto-tool = "^6.1.0"
+msoffcrypto-tool = "^6.1.1"
 
 [tool.poetry.group.dev.dependencies]
-pylint = "^4.1.5"
+pylint = "^4.2.0"
 mypy = "^2.4.1"
 types-redis = {version = "^4.6.0.20241004"}
 types-PyYAML = "^6.0.12.20261206"
@@ -96,7 +96,7 @@ types-psutil = "^7.2.2.20261206"
 types-beautifulsoup4 = "^4.12.0.20250516"
 bandit = {extras = ["toml"], version = "^1.9.4"}
 flake8 = "^7.5.0"
-semgrep = "^1.188.0"
+semgrep = "^1.189.0"
 types-tzlocal = "^5.1.0.1"
 
 [build-system]
