@@ -57,7 +57,7 @@ mwdblib = "^4.8.0"
 vt-py = "^0.22.0"
 malwarebazaar = {version="^0.2.10"}
 yara-python = "^4.5.4"
-svglib = "^2.4.0"
+svglib = "^2.5.0"
 clamd = "^1.0.2"
 rarfile = "^4.5"
 pymispwarninglists = "^1.7.0"
