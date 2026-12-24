@@ -15,7 +15,7 @@ from gzip import GzipFile
 from lzma import LZMAFile
 from io import BytesIO
 from pathlib import Path
-from tarfile import TarFile
+from tarfile import TarFile, data_filter
 from typing import overload, Literal, TYPE_CHECKING, Any
 from collections.abc import Sequence
 
@@ -400,7 +400,7 @@ class Extractor(BaseWorker):
                     report.add_details('Warning', f'File {archive_file.path.name} too big ({tarinfo.size}).')
                     continue
                 tar.extract(tarinfo, dest_dir, filter='data')
-                file_path = dest_dir / tarinfo.name
+                file_path = data_filter(tarinfo, str(dest_dir)).name
                 extracted_files.append(Path(file_path))
         return extracted_files
 
