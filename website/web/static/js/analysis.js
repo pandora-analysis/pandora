@@ -212,7 +212,7 @@ Analysis.prototype.refreshTabs = function () {
         else if (document.getElementById("previews_images")) {
             previews_url = `/previews/${this.task.uuid}`
             if (this.seed) {
-                previews_url = `${previews_url}/seed-${this.seed}`
+                previews_url = `${previews_url}/seed-${encodeURIComponent(this.seed)}`
             }
 
             fetch(previews_url, {
@@ -243,7 +243,7 @@ Analysis.prototype.refreshTabs = function () {
        })
        observables_url = `/observables/${this.task.uuid}`
        if (this.seed) {
-           observables_url = `${observables_url}/seed-${this.seed}`
+           observables_url = `${observables_url}/seed-${encodeURIComponent(this.seed)}`
        }
 
        fetch(observables_url, {
@@ -275,7 +275,7 @@ Analysis.prototype.refreshTabs = function () {
         })
         extracted_url = `/extracted/${this.task.uuid}`
         if (this.seed) {
-            extracted_url = `${extracted_url}/seed-${this.seed}`
+            extracted_url = `${extracted_url}/seed-${encodeURIComponent(this.seed)}`
         }
 
         fetch(extracted_url, {
@@ -301,7 +301,7 @@ Analysis.prototype.refreshTabs = function () {
 
         worker_url = `/workers_results_html/${this.task.uuid}/${worker_name}`
         if (this.seed) {
-            worker_url = `${worker_url}/seed-${this.seed}`
+            worker_url = `${worker_url}/seed-${encodeURIComponent(this.seed)}`
         }
         fetch(worker_url, {
           method: "GET",

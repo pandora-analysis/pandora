@@ -34,7 +34,7 @@
       "skull.svg": "jVXBiN5aVJDJpcYfnDcCecHCL8mRl1Zc74QB0+bd6k4I46aCqMYBHUCRrA1KmCUE/ANwZjfvked+FJQJWR9NTA=="
     },
     "js": {
-      "analysis.js": "WjlUK2VtP3lFIN+3KgyVkZa62O9avXsOQIC3D/lA3/6Er/4nSq84MkhncZkeEVgd33Ke3Uhj7W6QzamMvRfKlw==",
+      "analysis.js": "7879o2H+luO4pOnAGDCP/aaMwnPjRNu6aOQtgv2xzES2DdWn5/kr/pKgEr81QJgzmuaiVvkrVnPsWQUbwtqqiw==",
       "dashboard.js": "91mRSGxvUYRHSWR+PMo64jG1igcG/Osqt8qesiPlLp/rBtavyjNXWjPZbA275lB/aZ60bkBbLpXi7GMq+6iQEg==",
       "lib": {
         "bootstrap-datepicker.min.js": "LsnSViqQyaXpD4mBBdRYeP6sRwJiJveh2ZIbW41EBrNmKxgr/LFZIiWT6yr+nycvhvauz8c2nYMhrP80YhG7Cw==",

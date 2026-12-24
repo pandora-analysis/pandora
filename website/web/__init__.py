@@ -10,6 +10,7 @@ import logging
 import logging.config
 import operator
 import os
+import re
 
 from collections import defaultdict
 from collections.abc import Callable
@@ -236,6 +237,13 @@ def update_user() -> None:
         if request.path.startswith('/analysis') or request.path.startswith('/submit'):
             user.store()
         flask_login.login_user(user)
+
+
+@app.before_request
+def check_seed() -> None:
+    # The seeds come from secrets.token_urlsafe, don't use anything else to build a link.
+    if (seed := (request.view_args or {}).get('seed')) and not re.fullmatch(r'[A-Za-z0-9_-]+', seed):
+        abort(404)
 
 
 @app.template_filter()
