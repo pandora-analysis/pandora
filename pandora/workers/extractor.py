@@ -400,7 +400,7 @@ class Extractor(BaseWorker):
                     report.add_details('Warning', f'File {archive_file.path.name} too big ({tarinfo.size}).')
                     continue
                 tar.extract(tarinfo, dest_dir, filter='data')
-                file_path = data_filter(tarinfo, str(dest_dir)).name
+                file_path = dest_dir / data_filter(tarinfo, str(dest_dir)).name
                 extracted_files.append(Path(file_path))
         return extracted_files
 
