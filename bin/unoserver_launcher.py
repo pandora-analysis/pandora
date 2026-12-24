@@ -10,10 +10,31 @@ import sys
 import tempfile
 
 from pathlib import Path
+from types import ModuleType
+from typing import Any
 
 from pandora.default import AbstractManager, get_config
 
 logging.config.dictConfig(get_config('logging'))
+
+
+def disable_databases(converter: ModuleType) -> None:
+    """Remove the database drivers from LibreOffice before it opens a document, whatever packages are installed."""
+
+    class UnoConverter(converter.UnoConverter):  # type: ignore[misc,name-defined]
+
+        service: Any
+
+        def __init__(self, *args: Any, **kwargs: Any) -> None:
+            super().__init__(*args, **kwargs)
+            drivers = self.service.createContentEnumeration('com.sun.star.sdbc.Driver')
+            while drivers and drivers.hasMoreElements():
+                self.service.remove(drivers.nextElement().getImplementationName())
+            drivers = self.service.createContentEnumeration('com.sun.star.sdbc.Driver')
+            if drivers and drivers.hasMoreElements():
+                raise RuntimeError('Unable to remove the database drivers from LibreOffice.')
+
+    converter.UnoConverter = UnoConverter  # type: ignore[attr-defined]
 
 
 class UnoserverLauncher(AbstractManager):
@@ -31,6 +52,8 @@ class UnoserverLauncher(AbstractManager):
         sys.path.append('/usr/lib/python3/dist-packages')
         module = importlib.import_module('unoserver.server')
         sys.path.pop()
+
+        disable_databases(module.converter)
 
         self.unoserver = module.UnoServer()
         self.tmpuserdir = tempfile.mkdtemp()
