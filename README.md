@@ -123,7 +123,7 @@ The directory tree must look like that:
 ```bash
 sudo apt install python3-dev  # for compiling things
 sudo apt install libpango-1.0-0 libharfbuzz0b libpangoft2-1.0-0  # For HTML -> PDF
-sudo apt install libreoffice-nogui # For Office -> PDF
+sudo apt install --no-install-recommends libreoffice-{calc,core,draw,impress,math,writer}-nogui python3-uno # For Office -> PDF, without the database component
 sudo apt install exiftool  # for extracting exif information
 sudo apt install unrar  # for extracting rar files
 sudo apt install libxml2-dev libxslt1-dev antiword unrtf poppler-utils tesseract-ocr flac ffmpeg lame libmad0 libsox-fmt-mp3 sox libjpeg-dev swig  # for textract
