@@ -359,9 +359,15 @@ class Extractor(BaseWorker):
                 report.add_details('Warning', f'Too many files ({len(archive.getnames())}/{self.max_files_in_archive}) in the archive')
                 return []
 
+            if any(member.is_symlink or member.is_junction for member in archive.files):
+                self.logger.warning(f'Archive {archive_file.path.name} contains links, not extracting.')
+                report.status = Status.ALERT
+                report.add_details('Warning', 'The archive contains links, it was not extracted.')
+                return []
+
             archive.extractall(path=str(dest_dir))
 
-        return [path for path in dest_dir.glob('**/*') if path.is_file()]
+        return [path for path in dest_dir.glob('**/*') if path.is_file() and not path.is_symlink()]
 
     def _extract_bz2(self, archive_file: File, report: Report, dest_dir: Path) -> list[Path]:
         # bz2 is a TAR archive, we basically need to unzip it and then extract the files from the TAR
