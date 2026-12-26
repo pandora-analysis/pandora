@@ -18,21 +18,39 @@ from pandora.default import AbstractManager, get_config
 logging.config.dictConfig(get_config('logging'))
 
 
-def disable_databases(converter: ModuleType) -> None:
-    """Remove the database drivers from LibreOffice before it opens a document, whatever packages are installed."""
+# LibreOffice services that Pandora doesn't need for the previews.
+DISABLED_SERVICES = (
+    'com.sun.star.sdbc.Driver',  # databases
+    'com.sun.star.ucb.WebDAVContentProvider',  # http(s) and WebDAV
+    'com.sun.star.ucb.CmisContentProvider',
+    'com.sun.star.ucb.GIOContentProvider',
+)
+
+
+def harden_libreoffice(converter: ModuleType) -> None:
+    """Remove the database drivers and the network access from LibreOffice, and block links, before it opens a document."""
 
     class UnoConverter(converter.UnoConverter):  # type: ignore[misc,name-defined]
 
+        context: Any
         service: Any
 
         def __init__(self, *args: Any, **kwargs: Any) -> None:
             super().__init__(*args, **kwargs)
-            drivers = self.service.createContentEnumeration('com.sun.star.sdbc.Driver')
-            while drivers and drivers.hasMoreElements():
-                self.service.remove(drivers.nextElement().getImplementationName())
-            drivers = self.service.createContentEnumeration('com.sun.star.sdbc.Driver')
-            if drivers and drivers.hasMoreElements():
-                raise RuntimeError('Unable to remove the database drivers from LibreOffice.')
+            for name in DISABLED_SERVICES:
+                implementations = self.service.createContentEnumeration(name)
+                while implementations and implementations.hasMoreElements():
+                    self.service.remove(implementations.nextElement().getImplementationName())
+                implementations = self.service.createContentEnumeration(name)
+                if implementations and implementations.hasMoreElements():
+                    raise RuntimeError(f'Unable to remove {name} from LibreOffice.')
+
+            provider = self.service.createInstanceWithContext('com.sun.star.configuration.ConfigurationProvider', self.context)
+            settings = provider.createInstanceWithArguments(
+                'com.sun.star.configuration.ConfigurationUpdateAccess',
+                (converter.PropertyValue(Name='nodepath', Value='/org.openoffice.Office.Common/Security/Scripting'),))
+            settings.BlockUntrustedRefererLinks = True
+            settings.commitChanges()
 
     converter.UnoConverter = UnoConverter  # type: ignore[attr-defined]
 
@@ -53,7 +71,7 @@ class UnoserverLauncher(AbstractManager):
         module = importlib.import_module('unoserver.server')
         sys.path.pop()
 
-        disable_databases(module.converter)
+        harden_libreoffice(module.converter)
 
         self.unoserver = module.UnoServer()
         self.tmpuserdir = tempfile.mkdtemp()
