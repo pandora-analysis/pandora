@@ -66,31 +66,46 @@ class UnoserverLauncher(AbstractManager):
             self.force_stop = True
             return
 
-        # Initialize the server, doesn't start it.
         sys.path.append('/usr/lib/python3/dist-packages')
-        module = importlib.import_module('unoserver.server')
+        self.module = importlib.import_module('unoserver.server')
         sys.path.pop()
 
-        harden_libreoffice(module.converter)
+        harden_libreoffice(self.module.converter)
+        self._start_unoserver()
 
-        self.unoserver = module.UnoServer()
+    def _start_unoserver(self) -> None:
+        self.unoserver = self.module.UnoServer()
         self.tmpuserdir = tempfile.mkdtemp()
         self.unoserver.user_installation = Path(self.tmpuserdir).as_uri()
-        self.process = self.unoserver.start()
+        self.unoserver.start()
 
-    def _to_run_forever(self) -> None:
-        ...
-
-    def _wait_to_finish(self) -> None:
+    def _stop_unoserver(self) -> None:
         self.unoserver.stop()
         shutil.rmtree(self.tmpuserdir, ignore_errors=True)
+
+    def _to_run_forever(self) -> None:
+        # self.process isn't set while running: AbstractManager.run would stop for good when LibreOffice exits.
+        exit_code = self.unoserver.libreoffice_process.poll()
+        if exit_code is None:
+            return
+        if self.unoserver.intentional_exit:
+            # unoserver got a signal and passed it on to LibreOffice.
+            self.force_stop = True
+            return
+        self.logger.critical(f'LibreOffice stopped unexpectedly (exit code: {exit_code}), restarting it.')
+        self._stop_unoserver()
+        self._start_unoserver()
+
+    def _wait_to_finish(self) -> None:
+        self.process = self.unoserver.libreoffice_process
+        self._stop_unoserver()
 
 
 def main() -> None:
     u = UnoserverLauncher()
     if u.force_stop:
         return
-    u.run(sleep_in_sec=5)
+    u.run(sleep_in_sec=1)
 
 
 if __name__ == '__main__':
