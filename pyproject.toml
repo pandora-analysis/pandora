@@ -81,7 +81,7 @@ textract = "^2.1.0"
 pure-magic-rs = "^0.6.2"
 pyfaup-rs = "^0.4.33"
 # The libyall libs
-dfvfs = "^20260924"
+dfvfs = "^20261225"
 pycabfile = "^1.0.0"
 msoffcrypto-tool = "^6.1.2"
 
