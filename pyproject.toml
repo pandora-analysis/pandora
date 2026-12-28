@@ -50,7 +50,7 @@ unoserver = "^3.7"
 weasyprint = "^70.0"
 extract-msg = "^0.59.0"
 oletools = {version = "^0.60.2"}
-py7zr = "^1.1.4"
+py7zr = "^1.1.5"
 jbxapi = "^3.25.0"
 defusedxml = "^0.7.1"
 mwdblib = "^4.8.0"
