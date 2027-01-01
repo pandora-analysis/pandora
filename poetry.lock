@@ -5064,6 +5064,22 @@ html5 = ["html5lib"]
 htmlsoup = ["BeautifulSoup4"]
 
 [[package]]
+name = "maldoctrace"
+version = "1.2.0"
+description = "Analyzer for malicious Office, RTF and OneNote documents that emulates macros and scripts to recover the commands they would run, without executing them"
+optional = false
+python-versions = ">=3.8"
+groups = ["main"]
+files = [
+    {file = "maldoctrace-1.2.0-py3-none-macosx_11_0_arm64.whl", hash = "sha256:ba02b14e32c0ea8ee7c3b832a0c1a572310e7e56bf38ba7ec62f8768e105dc99"},
+    {file = "maldoctrace-1.2.0-py3-none-macosx_11_0_x86_64.whl", hash = "sha256:cdc00ea8f07922a818930da5f45c260617541d33e282741bcecd62bbcf837ddb"},
+    {file = "maldoctrace-1.2.0-py3-none-manylinux_2_17_aarch64.manylinux2014_aarch64.musllinux_1_1_aarch64.whl", hash = "sha256:1ebc54a5fac9ffc819d53c2e3b1b01b50fc125f403bc931c4b6a66d2d1405011"},
+    {file = "maldoctrace-1.2.0-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.musllinux_1_1_x86_64.whl", hash = "sha256:05d263900024d4abc62e6186e70dbb9f4f1d7d5cf45c668a211e415cb438d649"},
+    {file = "maldoctrace-1.2.0-py3-none-win_amd64.whl", hash = "sha256:ef4047ae6b36130ee358bd37881765fa821d057de9e4e6df8e59a98acab5865f"},
+    {file = "maldoctrace-1.2.0-py3-none-win_arm64.whl", hash = "sha256:e38fc5921f47f289a40dce3f3df6627606f5ec613008d154c4592b9be8a6a24b"},
+]
+
+[[package]]
 name = "malwarebazaar"
 version = "0.2.10"
 description = "CLI wrapper for malware bazaar API (bazaar.abuse.ch) and YARAify API (yaraify.abuse.ch)"
@@ -10387,4 +10403,4 @@ test = ["pytest"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11.5,<3.15"
-content-hash = "b31d6d7d2d2b62fcb71be1e404b2b4612c7f16b679516d94deacb72224642b1e"
+content-hash = "d2a1ff22ed2e6a43259f0f9b4bd139bd0936c3972d72adf8ad7558bef6c5c5a3"
