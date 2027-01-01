@@ -10,10 +10,11 @@ import logging
 import logging.config
 import operator
 import os
+import re
 
 from collections import defaultdict
 from collections.abc import Callable
-from datetime import datetime, timedelta
+from datetime import datetime
 import email.utils
 from importlib.metadata import version
 from io import BytesIO
@@ -48,13 +49,14 @@ from pandora.user import User
 from .generic_api import api as generic_api
 from .helpers import (get_secret_key, update_user_role, admin_required,
                       src_request_ip, load_user_from_request, build_users_table,
-                      sri_load, sizeof_fmt)
+                      sri_load, sizeof_fmt, LoginRateLimiter)
 from .proxied import ReverseProxied
 from .redisserverssession import Session
 
 logging.config.dictConfig(get_config('logging'))
 pandora: Pandora = Pandora()
 indexing: Indexing = Indexing()
+login_rate_limiter = LoginRateLimiter(pandora.redis)
 
 app: Flask = Flask(__name__)
 app.wsgi_app = ReverseProxied(app.wsgi_app)  # type: ignore
@@ -235,6 +237,13 @@ def update_user() -> None:
         if request.path.startswith('/analysis') or request.path.startswith('/submit'):
             user.store()
         flask_login.login_user(user)
+
+
+@app.before_request
+def check_seed() -> None:
+    # The seeds come from secrets.token_urlsafe, don't use anything else to build a link.
+    if (seed := (request.view_args or {}).get('seed')) and not re.fullmatch(r'[A-Za-z0-9_-]+', seed):
+        abort(404)
 
 
 @app.template_filter()
@@ -421,6 +430,8 @@ def api_task_download(task_id: str, source: str, seed: str | None=None, idx: int
     if not task:
         raise PandoraException('analysis not found')
     update_user_role(pandora, task, seed)
+    if not flask_login.current_user.role.can(Action.read_analysis):
+        raise Forbidden('Not allowed to read the report')
 
     if source == 'img' and flask_login.current_user.role.can(Action.download_images):
         if not task.file.previews:
@@ -467,7 +478,8 @@ def api_task_download(task_id: str, source: str, seed: str | None=None, idx: int
 @app.route('/admin', methods=['GET'], strict_slashes=False)
 @html_answer
 def api_admin_page(error: int | None=None) -> str:
-    error_messages: dict[int, str] = {1: 'Invalid Credentials', 2: 'Unable to initialize credentials, see logs.'}
+    error_messages: dict[int, str] = {1: 'Invalid Credentials', 2: 'Unable to initialize credentials, see logs.',
+                                      3: 'Too many failed login attempts, try again later.'}
     if error is not None:
         msg = error_messages.get(error, 'Unknown error')
     else:
@@ -483,6 +495,9 @@ def api_admin_submit() -> WerkzeugResponse:
     if flask_login.current_user.is_admin:
         return redirect(url_for('api_admin_page'))
 
+    if login_rate_limiter.blocked_for(request):
+        return redirect(url_for('api_admin_page', error=3), 302)
+
     try:
         if 'username' not in request.form:
             raise Unsupported("missing mandatory key 'username'")
@@ -495,11 +510,13 @@ def api_admin_submit() -> WerkzeugResponse:
             return redirect(url_for('api_admin_page', error=2), 302)
         username = request.form['username']
         if username in users_table and check_password_hash(users_table[username]['password'], request.form['password']):
+            login_rate_limiter.succeeded(request)
             flask_login.current_user.name = username
             flask_login.current_user.role = pandora.get_role('admin')
             flask_login.current_user.store()
             flask_login.login_user(flask_login.current_user)
             return redirect(url_for('api_admin_page'))
+        login_rate_limiter.failed(request)
         return redirect(url_for('api_admin_page', error=1), 302)
 
     except PandoraException:
@@ -633,6 +650,8 @@ def html_observables(task_id: str, seed: str | None=None) -> str:
     if not task:
         raise PandoraException('analysis not found')
     update_user_role(pandora, task, seed)
+    if not flask_login.current_user.role.can(Action.list_observables):
+        raise Forbidden('Not allowed to list observables')
     return render_template('observables_list.html',
                            lookyloo_url=get_config('generic', 'lookyloo_url'),
                            task=task, seed=seed)
@@ -646,7 +665,8 @@ def html_extracted(task_id: str, seed: str | None=None) -> str:
     if not task:
         raise PandoraException('analysis not found')
     update_user_role(pandora, task, seed)
-    # report = pandora.get_report(task_id, 'extractor')
+    if not flask_login.current_user.role.can(Action.read_analysis):
+        raise Forbidden('Not allowed to read the report')
     extracted_to_show = []
     for extracted_task in task.extracted:
         to_show: dict[str, Any] = {}
@@ -712,29 +732,26 @@ def api_stats() -> str:
 
 
 def get_tasks(offset: int | None=None, limit: int | None=None, search: str | None=None) -> tuple[int, int | None, list[Any]]:
-    first_date: datetime = datetime.now() - timedelta(days=get_config('generic', 'max_days_index'))
-
     # if we search OR aren't admin, we cannot just take an interval from the DB
     filtered_total: int | None = None
-    total = pandora.get_tasks_count(flask_login.current_user, first_date=first_date)
+    total = pandora.get_tasks_count(flask_login.current_user)
     if search:
         tasks_uuids: set[str] = set()
         if flask_login.current_user.is_admin:
-            tasks_uuids = set(indexing.get_tasks_sha256(search, oldest_task=first_date, offset=offset, limit=limit))
-            tasks_uuids.update(set(indexing.get_tasks_filename(search, oldest_task=first_date, offset=offset, limit=limit)))
+            tasks_uuids = set(indexing.get_tasks_sha256(search, offset=offset, limit=limit))
+            tasks_uuids.update(set(indexing.get_tasks_filename(search, offset=offset, limit=limit)))
             tasks = list(pandora.get_tasks_by_id(user=flask_login.current_user, tasks_uuids=tasks_uuids))
             filtered_total = len(tasks_uuids)
         else:
             if flask_login.current_user.role.can(Action.search_file_hash):
-                tasks_uuids.update(indexing.get_tasks_sha256(search, oldest_task=first_date))
+                tasks_uuids.update(indexing.get_tasks_sha256(search))
             if flask_login.current_user.role.can(Action.search_file_name):
-                tasks_uuids.update(indexing.get_tasks_filename(search, oldest_task=first_date))
+                tasks_uuids.update(indexing.get_tasks_filename(search))
 
             tasks = list(pandora.get_tasks_by_id(user=flask_login.current_user, tasks_uuids=tasks_uuids))
             filtered_total = len(tasks)
     else:
-        tasks = list(pandora.get_tasks(user=flask_login.current_user, first_date=first_date,
-                                       offset=offset, limit=limit))
+        tasks = list(pandora.get_tasks(user=flask_login.current_user, offset=offset, limit=limit))
     return total, filtered_total, tasks
 
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import os
 
 from functools import lru_cache, wraps
@@ -13,6 +14,7 @@ from collections.abc import Callable
 
 from flask import abort, Request
 import flask_login  # type: ignore
+from redis import Redis
 from werkzeug.security import generate_password_hash
 
 from pandora.default import get_homedir, get_config, PandoraException
@@ -39,6 +41,44 @@ def src_request_ip(request: Request) -> str | None:
     if real_ip := request.headers.get('X-Real-IP'):
         return real_ip
     return request.remote_addr
+
+
+class LoginRateLimiter():
+    '''Limit the failed login attempts per client IP. The counters are stored in the cache.'''
+
+    def __init__(self, redis: Redis) -> None:  # type: ignore[type-arg]
+        self.redis = redis
+        self.config = get_config('generic', 'login_rate_limit')
+
+    def _key(self, request: Request) -> str:
+        return f'failed_logins:{src_request_ip(request)}'
+
+    def blocked_for(self, request: Request) -> int:
+        '''Number of seconds before the client can try to log in again, 0 if it is not blocked.'''
+        if not self.config['enabled']:
+            return 0
+        key = self._key(request)
+        failures = self.redis.get(key)
+        if failures is None or int(failures) < self.config['max_failed_attempts']:
+            return 0
+        return max(self.redis.ttl(key), 1)
+
+    def failed(self, request: Request) -> None:
+        '''Count a failed attempt. The counter expires when there was no failed attempt for the duration of the window.'''
+        if not self.config['enabled']:
+            return
+        key = self._key(request)
+        pipeline = self.redis.pipeline()
+        pipeline.incr(key)
+        pipeline.expire(key, self.config['window'])
+        failures, _ = pipeline.execute()
+        if failures == self.config['max_failed_attempts']:
+            logging.warning(f'Too many failed login attempts from {src_request_ip(request)}, blocked for {self.config["window"]}s.')
+
+    def succeeded(self, request: Request) -> None:
+        '''Forget the failed attempts of the client after a successful login.'''
+        if self.config['enabled']:
+            self.redis.delete(self._key(request))
 
 
 @lru_cache(64)

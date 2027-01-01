@@ -660,7 +660,7 @@ class File:
                 if 'email' in body:
                     observables['email'].update(body['email'])
 
-                if body['content_type'] == 'text/html':
+                if body.get('content_type') and body['content_type'] == 'text/html':
                     observables['url'].update(self.__extract_urls_from_html(body['content']))
         elif self.msg_data:
             try:

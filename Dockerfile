@@ -21,7 +21,12 @@ RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && \
         libmad0 \
         libpango-1.0-0 \
         libpangoft2-1.0-0 \
-        libreoffice-nogui \
+        libreoffice-calc-nogui \
+        libreoffice-core-nogui \
+        libreoffice-draw-nogui \
+        libreoffice-impress-nogui \
+        libreoffice-math-nogui \
+        libreoffice-writer-nogui \
         libsox-fmt-mp3 \
         libssl-dev \
         libxml2-dev \
@@ -29,6 +34,7 @@ RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && \
         pipx \
         poppler-utils \
         python3-dev \
+        python3-uno \
         sox \
         swig \
         tesseract-ocr \

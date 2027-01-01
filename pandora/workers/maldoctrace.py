@@ -42,10 +42,10 @@ class MaldocTrace(BaseWorker):
     MAX_ENTRY_LENGTH: int = 2000
 
     def _shorten(self, value: Any) -> str:
-        value = str(value)
-        if len(value) > self.MAX_ENTRY_LENGTH:
-            return f'{value[:self.MAX_ENTRY_LENGTH]} [...]'
-        return value
+        text = str(value)
+        if len(text) > self.MAX_ENTRY_LENGTH:
+            return f'{text[:self.MAX_ENTRY_LENGTH]} [...]'
+        return text
 
     def analyse(self, task: Task, report: Report, manual_trigger: bool=False) -> None:
         if not task.file.is_oletools_concerned:
